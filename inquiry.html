@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan Your Trip | Kantipur Tour &amp; Travel</title>
+<style>
+:root{--ink:#14213d;--muted:#55627a;--line:#cfd8e6;--bg:#f4f7fb;--brand:#0f4c81;--sun:#f2b705}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:28px 18px 60px}
+h1{margin:0 0 6px;font-size:30px} p.sub{margin:0 0 24px;color:var(--muted)}
+form{background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+label{display:block;font-weight:600;font-size:14px} label span.req{color:#b3261e}
+input,select,textarea{width:100%;margin-top:6px;padding:11px 12px;border:1.5px solid var(--line);border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
+.full{grid-column:1/-1} fieldset{border:0;padding:0;margin:0} legend{font-weight:600;font-size:14px;margin-bottom:6px}
+.checks{display:flex;gap:22px;flex-wrap:wrap}.checks label{display:flex;gap:8px;align-items:center;font-weight:500}
+.checks input{width:auto;margin:0}
+button{background:var(--sun);color:#14213d;font:700 16px system-ui;border:0;border-radius:999px;padding:14px 28px;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+.hp{position:absolute;left:-9999px;height:0;overflow:hidden}
+#err{display:none;grid-column:1/-1;background:#fde8e6;color:#8c1d18;padding:12px;border-radius:8px}
+#thanks{display:none;background:#e7f5ec;border:1px solid #9fd3b1;border-radius:14px;padding:28px}
+#thanks h2{margin:0 0 8px}
+@media(max-width:600px){form{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Plan Your Trip</h1>
+  <p class="sub">Tell us about your trip and our team will get back to you.</p>
+
+  <form id="f" novalidate>
+    <label>Full name <span class="req">*</span><input name="full_name" required autocomplete="name"></label>
+    <label>Email address <span class="req">*</span><input type="email" name="email" required autocomplete="email"></label>
+    <label>Phone number<input type="tel" name="phone" autocomplete="tel"></label>
+    <label>WhatsApp number<input type="tel" name="whatsapp"></label>
+    <label>Country<input name="country" autocomplete="country-name"></label>
+    <label>Preferred destination<input name="destination" placeholder="e.g. Pokhara, Everest Base Camp"></label>
+    <label>Travel date<input type="date" name="travel_date"></label>
+    <label>Return date<input type="date" name="return_date"></label>
+    <label>Number of travelers<input type="number" name="travelers" min="1" max="500"></label>
+    <label>Tour type
+      <select name="tour_type"><option value="">Select</option><option>Trekking</option><option>Cultural</option><option>Wildlife</option><option>Adventure</option><option>Pilgrimage</option><option>Honeymoon</option><option>Family</option><option>Custom</option></select>
+    </label>
+    <label>Budget (per person)<input name="budget" placeholder="e.g. USD 1,500"></label>
+    <fieldset class="full"><legend>Services needed</legend>
+      <div class="checks">
+        <label><input type="checkbox" name="hotel"> Hotel</label>
+        <label><input type="checkbox" name="transport"> Transportation</label>
+        <label><input type="checkbox" name="guide"> Guide</label>
+      </div>
+    </fieldset>
+    <label class="full">Other services<input name="other_services" placeholder="e.g. airport pickup, permits"></label>
+    <label class="full">Special requests / message<textarea name="message" rows="4"></textarea></label>
+    <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+    <div id="err" role="alert"></div>
+    <div class="full"><button id="go" type="submit">Send inquiry</button></div>
+  </form>
+
+  <div id="thanks" role="status">
+    <h2>Thank you for contacting Kantipur Tour &amp; Travel!</h2>
+    <p>Your inquiry has been received successfully. Our travel team will review your requirements and contact you shortly.</p>
+    <p id="ref"></p>
+  </div>
+</div>
+
+<script>
+// 1) After deploying, replace with your project URL (Supabase > Project Settings > API).
+const ENDPOINT = "https://YOUR-PROJECT-REF.supabase.co/functions/v1/submit-inquiry";
+
+const f = document.getElementById("f"), err = document.getElementById("err"), go = document.getElementById("go");
+f.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  err.style.display = "none";
+  const d = Object.fromEntries(new FormData(f));
+  ["hotel","transport","guide"].forEach(k => d[k] = f.elements[k].checked);
+  if (!d.full_name.trim() || !/^\S+@\S+\.\S+$/.test(d.email)) {
+    err.textContent = "Please enter your full name and a valid email address.";
+    err.style.display = "block"; return;
+  }
+  go.disabled = true; go.textContent = "Sending…";
+  try {
+    const r = await fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) throw new Error(j.error || "Something went wrong. Please try again.");
+    f.style.display = "none";
+    document.getElementById("ref").textContent = j.ref ? "Your reference number: " + j.ref : "";
+    document.getElementById("thanks").style.display = "block";
+    window.scrollTo({ top: 0 });
+  } catch (x) {
+    err.textContent = x.message; err.style.display = "block";
+    go.disabled = false; go.textContent = "Send inquiry";
+  }
+});
+</script>
+</body>
+</html>
